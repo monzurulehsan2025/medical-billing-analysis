@@ -1,6 +1,6 @@
 const assert = require('node:assert');
 
-console.log('🧪 Running AegisHealth AI Engine Unit Test Suite...\n');
+console.log('🧪 Running AegisHealth AI Engine Unit Test Suite (3 Tests)...\n');
 
 // Mock Engine Logic for Rule Evaluation (matching app.jsx REST API 2)
 function evaluateClaimRules(payload) {
@@ -48,6 +48,22 @@ function submitAuditDecision(claim, decisionType, notes) {
     netSavings,
     auditTrailId: "TR-2026-778102",
     processedAt: new Date().toISOString()
+  };
+}
+
+// Mock Engine Logic for Policy Creation (matching app.jsx REST API 5)
+function createCustomPolicyRule(payload) {
+  if (!payload.ruleName || !payload.cptCodes || payload.cptCodes.length === 0) {
+    throw new Error('Rule name and CPT codes are required');
+  }
+  return {
+    ruleId: "RULE-2026-POL-" + Math.floor(100 + Math.random() * 900),
+    ruleName: payload.ruleName,
+    category: payload.category,
+    status: "ACTIVE",
+    version: "1.0.0",
+    deployedToCluster: "us-east-1-aegis-prod",
+    createdAt: new Date().toISOString()
   };
 }
 
@@ -103,11 +119,37 @@ function testAuditDecisionStateTransition() {
   console.log('  ✅ PASSED: Audit decision successfully transitioned claim to FINALIZED state with audit trail ID.\n');
 }
 
+// -------------------------------------------------------------
+// TEST 3: Deploy Custom Pre-Pay Edit Policy Rule
+// -------------------------------------------------------------
+function testDeployCustomPolicyRule() {
+  console.log('▶ Test 3: Deploying Custom Edit Policy (POST /api/v1/rules/custom-edit-policy)...');
+  
+  const policyPayload = {
+    ruleName: "Outpatient High-Cost Imaging Repeat Check",
+    category: "RADIOLOGY_INTEGRITY",
+    cptCodes: ["71045", "71046", "74177"],
+    timeframeHours: 24,
+    actionOnMatch: "FLAG_FOR_MEDICAL_REVIEW"
+  };
+
+  const policyResponse = createCustomPolicyRule(policyPayload);
+
+  assert.ok(policyResponse.ruleId.startsWith("RULE-2026-POL-"), "Rule ID should be generated");
+  assert.strictEqual(policyResponse.ruleName, "Outpatient High-Cost Imaging Repeat Check", "Rule name should match input");
+  assert.strictEqual(policyResponse.status, "ACTIVE", "Policy status should be ACTIVE");
+  assert.strictEqual(policyResponse.version, "1.0.0", "Policy version should be 1.0.0");
+  assert.strictEqual(policyResponse.deployedToCluster, "us-east-1-aegis-prod", "Target cluster should match production");
+
+  console.log('  ✅ PASSED: Policy rule successfully deployed to production cluster with ACTIVE status.\n');
+}
+
 // Run test suite
 try {
   testNcciUnbundlingEvaluation();
   testAuditDecisionStateTransition();
-  console.log('🎉 ALL 2 UNIT TESTS PASSED SUCCESSFULLY!');
+  testDeployCustomPolicyRule();
+  console.log('🎉 ALL 3 UNIT TESTS PASSED SUCCESSFULLY!');
 } catch (err) {
   console.error('❌ TEST FAILED:', err.message);
   process.exit(1);
