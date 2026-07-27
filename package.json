@@ -1,0 +1,19 @@
+{
+  "name": "aegis-health-payment-integrity-engine",
+  "version": "1.0.0",
+  "description": "AI Pre-Payment Accuracy & Claim Edit Engine MVP",
+  "main": "app.jsx",
+  "scripts": {
+    "test": "node test/engine.test.js",
+    "start": "python3 -m http.server 8080"
+  },
+  "keywords": [
+    "healthcare",
+    "payment-integrity",
+    "pre-payment-editing",
+    "claims",
+    "ncci-edits"
+  ],
+  "author": "Mo Ehsan",
+  "license": "MIT"
+}
